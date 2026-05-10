@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌸 МАМА — ТИ МІЙ ВСЕСВІТ! 🌸</title>
+    <style>
+        :root {
+            --primary: #ff3366;
+            --glass: rgba(255, 255, 255, 0.94);
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #0a0a0a;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background 2s ease-in-out;
+            cursor: crosshair;
+        }
+
+        /* Гірлянда по краях */
+        .lights {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            border: 15px solid transparent;
+            z-index: 1000;
+            display: none;
+            box-sizing: border-box;
+            animation: borderLights 1.5s infinite;
+        }
+
+        @keyframes borderLights {
+            0% { border-color: #ff3366; box-shadow: inset 0 0 30px #ff3366; }
+            33% { border-color: #9c27b0; box-shadow: inset 0 0 30px #9c27b0; }
+            66% { border-color: #ffcc00; box-shadow: inset 0 0 30px #ffcc00; }
+            100% { border-color: #ff3366; box-shadow: inset 0 0 30px #ff3366; }
+        }
+
+        /* Квест-точки */
+        .quest-point {
+            position: fixed; width: 60px; height: 60px;
+            background: radial-gradient(circle, var(--primary), transparent);
+            border-radius: 50%; cursor: pointer; z-index: 200;
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-weight: bold; box-shadow: 0 0 40px var(--primary);
+            animation: pulse 1s infinite;
+            font-size: 1.2rem;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); filter: brightness(1); }
+            50% { transform: scale(1.2); filter: brightness(1.8); }
+            100% { transform: scale(1); filter: brightness(1); }
+        }
+
+        #point1 { top: 20px; left: 20px; }
+        #point2 { top: 20px; right: 20px; display: none; }
+        #point3 { bottom: 20px; right: 20px; display: none; }
+        #point4 { bottom: 20px; left: 20px; display: none; }
+
+        /* Картка */
+        #main-content {
+            display: none; text-align: center; z-index: 10;
+            width: 95%; max-width: 600px;
+            animation: slideIn 1s ease-out;
+        }
+
+        @keyframes slideIn { from { transform: translateY(100px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .card {
+            background: var(--glass);
+            padding: 40px; border-radius: 50px;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+            border: 4px solid white; position: relative;
+        }
+
+        .bouquet {
+            font-size: 120px; cursor: pointer; display: inline-block;
+            transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            user-select: none;
+        }
+        .bouquet:hover { transform: scale(1.2) rotate(10deg); }
+
+        /* Кнопки */
+        .btn-group { display: flex; gap: 15px; justify-content: center; margin-top: 25px; }
+        .btn {
+            background: var(--primary); color: white; border: none;
+            padding: 15px 30px; border-radius: 40px; font-weight: bold;
+            cursor: pointer; box-shadow: 0 5px 15px rgba(255, 51, 102, 0.4);
+            transition: 0.3s;
+        }
+        .btn:hover { transform: scale(1.1); background: #e91e63; }
+
+        #hint-text {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            color: white; font-size: 2rem; text-align: center;
+            pointer-events: none; z-index: 5;
+        }
+
+        /* Декор */
+        .side-flower {
+            position: fixed; font-size: 50px; pointer-events: none;
+            animation: sway 3s infinite ease-in-out; z-index: 5;
+        }
+        @keyframes sway { 0%, 100% { transform: rotate(-15deg); } 50% { transform: rotate(15deg); } }
+
+        canvas { position: fixed; top: 0; left: 0; pointer-events: none; z-index: 100; }
+    </style>
+</head>
+<body onclick="spawnCake(event)">
+
+<canvas id="trailCanvas"></canvas>
+<div class="lights" id="lights"></div>
+
+<div id="hint-text">Матусю, твоє свято починається!<br>Знайди 4 вогники по кутах ✨</div>
+
+<div id="point1" class="quest-point" onclick="nextStep(1)">1</div>
+<div id="point2" class="quest-point" onclick="nextStep(2)">2</div>
+<div id="point3" class="quest-point" onclick="nextStep(3)">3</div>
+<div id="point4" class="quest-point" onclick="nextStep(4)">4</div>
+
+<div id="main-content">
+    <div class="card">
+        <div class="bouquet" id="bouquet" onclick="bouquetClick()">💐</div>
+        <h1 style="color: #ff3366; cursor: help;" onclick="talk()">З ДНЕМ МАТЕРІ! ❤️</h1>
+        <p id="msg-text">Ти успішно пройшла квест! Ти — наша зірка! 🌟</p>
+        
+        <div id="gallery" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin: 20px 0;"></div>
+
+        <div class="btn-group">
+            <input type="file" id="up" style="display:none" accept="image/*" onchange="handleFile(this)">
+            <button class="btn" onclick="document.getElementById('up').click()">📸 Додати Фото</button>
+            <button class="btn" style="background:#555" onclick="clearAll()">🗑️ Стерти</button>
+        </div>
+        <p style="font-size: 0.8rem; color: #888; margin-top: 15px;">(Підказка: клікай багато разів по екрану, щоб знайти торт! 🎂)</p>
+    </div>
+</div>
+
+<script>
+    let current = 1;
+    let clickTracker = 0;
+
+    // Квест
+    function nextStep(n) {
+        if(n === current) {
+            popEffect(window.event.clientX, window.event.clientY, '✨');
+            document.getElementById(`point${n}`).style.display = 'none';
+            if(current < 4) {
+                current++;
+                document.getElementById(`point${current}`).style.display = 'flex';
+                document.getElementById('hint-text').innerHTML = `Чудово! Шукай наступний... (${current}/4)`;
+            } else {
+                finishQuest();
+            }
+        }
+    }
+
+    function finishQuest() {
+        document.getElementById('hint-text').style.display = 'none';
+        document.body.style.background = 'linear-gradient(135deg, #ff9a9e, #fad0c4, #fbc2eb)';
+        document.getElementById('main-content').style.display = 'block';
+        document.getElementById('lights').style.display = 'block';
+        addFlowers();
+        for(let i=0; i<20; i++) setTimeout(() => rainEmoji('🌸'), i * 150);
+    }
+
+    // ТЕПЕР ТОРТ ПРАЦЮЄ! 🎂
+    function spawnCake(e) {
+        clickTracker++;
+        if(clickTracker >= 5) { // 5 швидких кліків
+            popEffect(e.clientX, e.clientY, '🎂');
+            rainEmoji('🍰');
+            document.getElementById('msg-text').innerText = "Ого! Ти знайшла секретний торт! 🎂😋";
+            clickTracker = 0;
+        }
+        // Скидаємо лічильник, якщо мама не клікає 2 секунди
+        clearTimeout(window.cakeTimer);
+        window.cakeTimer = setTimeout(() => { clickTracker = 0; }, 2000);
+    }
+
+    function bouquetClick() {
+        popEffect(window.innerWidth/2, window.innerHeight/2, '💖');
+        document.getElementById('msg-text').innerText = "Цей букет ніколи не зів'яне, як і наша любов! 🌹";
+        for(let i=0; i<10; i++) setTimeout(() => rainEmoji('🌹'), i * 100);
+    }
+
+    function talk() {
+        const lines = ["Ти — найкраща! 👑", "Найкраща мама у світі! 🌍", "Сьогодні твій день! 🎉"];
+        document.getElementById('msg-text').innerText = lines[Math.floor(Math.random()*lines.length)];
+        rainEmoji('✨');
+    }
+
+    // Фото
+    function handleFile(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const id = Date.now();
+                const src = e.target.result;
+                const db = JSON.parse(localStorage.getItem('mom_pics_final') || '[]');
+                db.push({id, src});
+                localStorage.setItem('mom_pics_final', JSON.stringify(db));
+                renderPic(id, src);
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    function renderPic(id, src) {
+        const div = document.createElement('div');
+        div.innerHTML = `<div style="background:white; padding:5px; border:1px solid #ddd; transform:rotate(${Math.random()*10-5}deg)">
+            <img src="${src}" style="width:100px; height:100px; object-fit:cover">
+        </div>`;
+        document.getElementById('gallery').appendChild(div);
+    }
+
+    window.onload = () => {
+        const saved = JSON.parse(localStorage.getItem('mom_pics_final') || '[]');
+        saved.forEach(p => renderPic(p.id, p.src));
+    };
+
+    function clearAll() {
+        if(confirm("Видалити всі фото?")) {
+            localStorage.removeItem('mom_pics_final');
+            document.getElementById('gallery').innerHTML = '';
+        }
+    }
+
+    // Декор
+    function addFlowers() {
+        const corners = [{t:'10%',l:'5%'}, {t:'10%',r:'5%'}, {b:'10%',l:'5%'}, {b:'10%',r:'5%'}];
+        corners.forEach(pos => {
+            const f = document.createElement('div');
+            f.className = 'side-flower';
+            f.innerText = '🌸';
+            if(pos.l) f.style.left = pos.l; else f.style.right = pos.r;
+            if(pos.t) f.style.top = pos.t; else f.style.bottom = pos.b;
+            document.body.appendChild(f);
+        });
+    }
+
+    function rainEmoji(emoji) {
+        const e = document.createElement('div');
+        e.innerText = emoji; e.style.position = 'fixed';
+        e.style.left = Math.random() * 100 + 'vw'; e.style.top = '-50px';
+        e.style.fontSize = '2.5rem'; e.style.zIndex = '1000'; e.style.transition = '4s linear';
+        document.body.appendChild(e);
+        setTimeout(() => { e.style.top = '110vh'; e.style.transform = `rotate(${Math.random()*360}deg)`; }, 50);
+        setTimeout(() => e.remove(), 4000);
+    }
+
+    function popEffect(x, y, char) {
+        for(let i=0; i<10; i++) {
+            const s = document.createElement('div');
+            s.innerText = char; s.style.position = 'fixed';
+            s.style.left = x + 'px'; s.style.top = y + 'px';
+            s.style.transition = '1s ease-out'; s.style.zIndex = '2000';
+            document.body.appendChild(s);
+            setTimeout(() => {
+                s.style.left = (x + (Math.random()*200-100)) + 'px';
+                s.style.top = (y + (Math.random()*200-100)) + 'px';
+                s.style.opacity = '0';
+            }, 20);
+            setTimeout(() => s.remove(), 1000);
+        }
+    }
+
+    // Шлейф
+    const canv = document.getElementById('trailCanvas');
+    const ct = canv.getContext('2d');
+    let ps = [];
+    canv.width = window.innerWidth; canv.height = window.innerHeight;
+    window.addEventListener('mousemove', (e) => {
+        ps.push({x: e.x, y: e.y, s: 8, c: `hsl(${Math.random()*360},100%,70%)`});
+    });
+    function draw() {
+        ct.clearRect(0,0, canv.width, canv.height);
+        ps.forEach((p, i) => {
+            p.s *= 0.95; ct.fillStyle = p.c;
+            ct.beginPath(); ct.arc(p.x, p.y, p.s, 0, Math.PI*2); ct.fill();
+            if(p.s < 0.5) ps.splice(i, 1);
+        });
+        requestAnimationFrame(draw);
+    }
+    draw();
+</script>
+</body>
+</html>
